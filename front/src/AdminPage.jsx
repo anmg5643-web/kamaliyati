@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 
 const statuses = [['new', 'جديد'], ['confirmed', 'مؤكد'], ['shipped', 'تم الشحن'], ['delivered', 'تم التوصيل'], ['cancelled', 'ملغي']]
 const emptyProduct = { name: '', brand: '', category: '', price: '', oldPrice: '', rating: 0, reviews: 0, inStock: true, badge: '', image: '', description: '' }
@@ -38,6 +39,47 @@ async function compressImage(file, maxSide = 1200) {
   bitmap.close?.()
   if (!blob) throw new Error('تعذر معالجة الصورة. جرّب صورة ثانية.')
   return blob
+}
+
+// وقت الطلب بتوقيت طرابلس
+const orderTime = (iso) => iso ? new Date(iso).toLocaleString('ar-LY-u-nu-latn', { timeZone: 'Africa/Tripoli', dateStyle: 'medium', timeStyle: 'short' }) : ''
+
+// النص المنسوخ: الهاتف، العنوان، المنتجات والكمية، الإجمالي، المصدر
+function orderText(order) {
+  const lines = [order.customer?.phone || '', order.customer?.address || '']
+  ;(order.items || []).forEach((i) => lines.push(i.name, `الكمية :${i.qty}`))
+  lines.push(`${(order.total ?? 0).toLocaleString('en')} د`, 'من الموقع')
+  return lines.join('\n')
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const t = document.createElement('textarea')
+    t.value = text
+    t.style.position = 'fixed'
+    t.style.opacity = '0'
+    document.body.appendChild(t)
+    t.select()
+    document.execCommand('copy')
+    t.remove()
+  }
+}
+
+function CopyOrderButton({ order }) {
+  const [done, setDone] = useState(false)
+  const onClick = async () => {
+    await copyText(orderText(order))
+    setDone(true)
+    setTimeout(() => setDone(false), 2000)
+  }
+  return (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm font-bold transition hover:border-brand">
+      {done ? <Check className="size-4 text-green-600" /> : <Copy className="size-4" />}
+      {done ? 'تم النسخ' : 'نسخ المعلومات'}
+    </button>
+  )
 }
 
 export default function AdminPage() {
@@ -245,9 +287,10 @@ export default function AdminPage() {
             {orders.length ? orders.map((o) => <article key={o._id} className="rounded-2xl bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><b>{o.customer?.name}</b><p dir="ltr" className="mt-1 text-start text-sm text-neutral-600">{o.customer?.phone}</p><p className="text-sm text-neutral-600">{o.customer?.address}</p><p className="mt-2 text-xs text-neutral-500">{o.items?.map((i) => `${i.name} × ${i.qty}`).join('، ')}</p></div>
-                <div className="text-end"><b>{o.total?.toLocaleString('en')} د.ل</b><p className="text-xs text-neutral-500">{o.orderId}</p><select value={o.status} onChange={(e) => changeStatus(o._id, e.target.value)} className="mt-2 rounded-full border px-3 py-2 text-sm">{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
+                <div className="text-end"><b>{o.total?.toLocaleString('en')} د.ل</b><p className="text-xs text-neutral-500">{o.orderId}</p><p className="text-xs font-bold text-neutral-600">{orderTime(o.createdAt)}</p><select value={o.status} onChange={(e) => changeStatus(o._id, e.target.value)} className="mt-2 rounded-full border px-3 py-2 text-sm">{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
               </div>
               {o.customer?.notes && <p className="mt-3 rounded-xl bg-paper p-3 text-sm">ملاحظة: {o.customer.notes}</p>}
+              <div className="mt-3"><CopyOrderButton order={o} /></div>
             </article>) : <p className="rounded-2xl bg-white p-10 text-center text-neutral-500">ما فيش طلبات.</p>}
           </section>
         )}

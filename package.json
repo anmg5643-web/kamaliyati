@@ -6,8 +6,8 @@
   "engines": { "node": ">=22.12 <25" },
   "scripts": {
     "dev": "node run-dev.mjs",
-    "install:deploy": "npm ci --prefix back && npm ci --prefix front",
-    "build": "node front/node_modules/vite/bin/vite.js build front",
+    "install:deploy": "npm ci --prefix back && npm ci --include=dev --prefix front",
+    "build": "npm run build --prefix front",
     "start": "node back/server.mjs"
   }
 }
