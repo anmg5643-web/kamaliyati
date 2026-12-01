@@ -19,9 +19,14 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } },
 }
 const allCategory = { id: 'all', label: 'الكل' }
+const INTRO_KEY = 'kamaliyati-intro-seen'
 
 function Storefront() {
-  const [intro, setIntro] = useState(!reduced)
+  // الإنترو يطلع مرة وحدة في كل زيارة (يتصفر لما الزبون يقفل المتصفح)
+  const [intro, setIntro] = useState(() => {
+    if (reduced) return false
+    try { return !sessionStorage.getItem(INTRO_KEY) } catch { return true }
+  })
   const [cat, setCat] = useState('all')
   const [q, setQ] = useState('')
   const [catalog, setCatalog] = useState([])
@@ -34,6 +39,12 @@ function Storefront() {
   const [favs, setFavs] = useState(new Set())
   const [toast, setToast] = useState(null)
   const done = useCallback(() => setIntro(false), [])
+
+  // نسجل إن الزبون شاف الإنترو
+  useEffect(() => {
+    if (!intro) return
+    try { sessionStorage.setItem(INTRO_KEY, '1') } catch { /* تصفح خاص */ }
+  }, [intro])
 
   // تحميل السلة من الخادم (ونقل السلة المحلية له لو كان الخادم فاضي)
   useEffect(() => {
